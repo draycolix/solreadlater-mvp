@@ -2,81 +2,98 @@
 
 Decentralized read-it-later app. Your wallet = your bookmarks. No account, no server, no tracking.
 
-Built on Solana devnet (free). Bookmarks stored as on-chain memo transactions.
+Built on **Solana mainnet** (configurable to devnet). Bookmarks stored as on-chain memo transactions. Optional **Arweave** archive (roadmap M1).
 
-## Stack
-- Next.js 14 (App Router)
-- TypeScript
-- Tailwind CSS
-- @solana/web3.js + @solana/wallet-adapter-react
-- Phantom / Solflare wallet support
-- AllOrigins.win for page title extraction
+## Features
 
-## Architecture
+- 🔐 **Wallet = account** — no signup, no email, no password
+- ⛓️ **On-chain bookmarks** — every save is a Solana memo transaction
+- 🏷️ **Tag system** — multi-tag with inline filter
+- 🔍 **Search + sort** — by title, URL, tag, or saved date
+- 📊 **Stats dashboard** — count, tags, total size
+- 📤 **Export JSON** — portable format
+- 🗑️ **Soft delete** — creates on-chain delete marker (preserves audit trail)
+- 🌐 **Auto-title fetch** — server-side extraction bypasses CORS
+- 🎨 **Mainnet-ready** — switch to devnet via env var
 
-```
-┌────────────────┐         ┌──────────────────┐         ┌────────────────┐
-│  Browser       │ ──sign──▶│  Phantom Wallet  │ ──send──▶│  Solana RPC    │
-│  (Next.js UI)  │         │  (user's wallet) │         │  (devnet)      │
-└────────────────┘         └──────────────────┘         └────────────────┘
-       │                                                         │
-       │                                          ┌──────────────▼──────────────┐
-       └──────────────read tx history────────────▶│  Memo Program               │
-                                                  │  MemoSq4gqABAXKb96qnH8TysN │
-                                                  │  cWxMyWCqXgDLGmfcHr        │
-                                                  └─────────────────────────────┘
-```
-
-Each bookmark = one memo transaction containing URL + title + tags + timestamp.
-
-Format: `SOLRL|v1|<url>|<title>|<tags,csv>|<timestamp>`
-
-## Run locally
+## Quick start
 
 ```bash
 npm install
 npm run dev
-# open http://localhost:3000
+# Open http://localhost:3000
 ```
 
-## Deploy to Vercel
+## Configuration
+
+Copy `.env.example` to `.env.local` to switch networks:
 
 ```bash
-npm i -g vercel
-vercel --prod
+# .env.local
+NEXT_PUBLIC_SOLANA_NETWORK=mainnet-beta  # or "devnet" for free testing
+# NEXT_PUBLIC_RPC_ENDPOINT=https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
 ```
 
-Or just push to GitHub and connect repo on vercel.com — auto-deploys.
+## How it works
 
-## Get devnet SOL (free)
+1. **Connect wallet** (Phantom, Solflare, Backpack, etc.)
+2. **Paste URL** + optional title + tags
+3. **Sign transaction** in wallet popup
+4. **Bookmark saved** as Solana memo tx (~0.0007 SOL on mainnet, free on devnet)
+5. **View anytime** — bookmarks are scanned from your wallet's tx history
 
-For testing, get free SOL:
-- https://faucet.solana.com (paste your wallet address)
-- Or in-app via Phantom: Settings → Developer Settings → Testnet mode → Request airdrop
+## Architecture
+
+```
+User Browser
+    ↓
+Phantom/Solflare wallet (signs tx)
+    ↓
+Solana RPC (Helius / public)
+    ↓
+Memo program (data: "SOLRL|v2|url|title|tags|timestamp[|ar=ref]")
+    ↓
+Stored on-chain (immutable, queryable)
+```
+
+## Cost
+
+| Action | Cost |
+|---|---|
+| Save bookmark | ~$0.0007 (mainnet) / free (devnet) |
+| Delete bookmark | ~$0.0007 (mainnet) / free (devnet) |
+| Fetch bookmarks | free (RPC read) |
+| Arweave archive (roadmap) | ~$0.01/MB |
 
 ## Roadmap
 
-- [x] Save bookmark as memo tx
-- [x] View own bookmarks (read tx history)
-- [x] Tag system
-- [x] Search/filter
-- [ ] Anchor program (PDA-based registry, more efficient than tx scanning)
-- [ ] Arweave integration (save article body, not just URL)
-- [ ] Chrome extension (share-to-save from any page)
-- [ ] Mobile app (Solana Mobile Wallet Adapter)
-- [ ] Tag-based collections / folders
-- [ ] Export/import bookmarks
-- [ ] Premium tier: encrypted bookmarks (Lit Protocol)
-- [ ] Public profile sharing (showcase wallet's public bookmarks)
+- [x] Memo-based bookmark storage
+- [x] Wallet adapter (Phantom, Solflare, Backpack)
+- [x] Tag system with inline filter
+- [x] Search + sort
+- [x] Stats dashboard
+- [x] JSON export
+- [x] Soft delete
+- [x] Mainnet support
+- [x] Server-side title fetch (CORS bypass)
+- [ ] Arweave Turbo integration (article body archive)
+- [ ] Anchor program (PDA registry for efficient queries)
+- [ ] Chrome extension (share-to-save)
+- [ ] Solana Mobile dApp Store submission
+- [ ] Token launch (optional community ownership)
 
-## Why on-chain?
+## Development
 
-- **Censorship resistant**: No platform can ban your bookmarks
-- **Self-sovereign**: Wallet = identity. Switch device = keep bookmarks
-- **Composable**: Any dApp can read your bookmark stream (with your permission)
-- **Cheap**: Devnet is free. Mainnet tx fee = ~0.000005 SOL (~$0.0007)
-- **Public by default**: You can show your reading list to anyone (or use encrypted memo later)
+```bash
+npm install          # install deps
+npm run dev          # dev server on localhost:3000
+npm run build        # production build
+npm start            # serve production build
+node scripts/test-memo.js  # test devnet memo (needs SOL)
+```
 
-## License
+## Open source
 
-MIT
+MIT licensed. Contributions welcome at https://github.com/draycolix/solreadlater-mvp
+
+Built by Riz (draycolix) — https://github.com/draycolix
